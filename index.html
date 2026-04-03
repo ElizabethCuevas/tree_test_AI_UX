@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tree Test</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f7f4;
+  --surface:#ffffff;
+  --surface2:#f2f1ee;
+  --border:#e8e6e1;
+  --border2:#d4d1ca;
+  --text:#1a1916;
+  --text2:#6b6860;
+  --text3:#9e9b96;
+  --accent:#2563eb;
+  --accent-bg:#eff4ff;
+  --green:#16a34a;
+  --green-bg:#f0fdf4;
+  --red:#dc2626;
+  --red-bg:#fef2f2;
+  --amber:#d97706;
+  --amber-bg:#fffbeb;
+  --purple:#7c3aed;
+  --purple-bg:#f5f3ff;
+  --r:8px;
+  --r2:12px;
+}
+
+html,body{min-height:100vh;background:var(--bg);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text)}
+
+/* ── LAYOUT ───────────────────────────────────────────── */
+.screen{display:none}
+.screen.active{display:flex;flex-direction:column;min-height:100vh}
+
+/* ── TOPBAR ───────────────────────────────────────────── */
+.topbar{
+  display:flex;align-items:center;gap:12px;
+  padding:0 24px;height:52px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+}
+.logo{font-size:15px;font-weight:600;letter-spacing:-.02em;flex:1}
+.logo span{color:var(--accent)}
+.tabs{display:flex;gap:1px;background:var(--surface2);border-radius:var(--r);padding:3px;border:1px solid var(--border)}
+.tab-btn{padding:4px 14px;border-radius:6px;font-size:13px;cursor:pointer;border:none;background:none;color:var(--text2);font-family:'DM Sans',sans-serif;font-weight:400;white-space:nowrap}
+.tab-btn.active{background:var(--surface);color:var(--text);font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;transition:all .15s}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-ghost{background:none;border:none;color:var(--text2);cursor:pointer;font-size:13px;padding:6px 10px;font-family:'DM Sans',sans-serif;border-radius:var(--r)}
+.btn-ghost:hover{color:var(--text);background:var(--surface2)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-blue{background:var(--accent-bg);color:var(--accent)}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-amber{background:var(--amber-bg);color:var(--amber)}
+.badge-gray{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+
+/* ── INPUTS ───────────────────────────────────────────── */
+.inp{width:100%;padding:8px 11px;border:1px solid var(--border2);border-radius:var(--r);font-size:13px;background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;transition:border-color .15s}
+.inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+label.field-label{font-size:12px;font-weight:500;color:var(--text2);display:block;margin-bottom:5px}
+
+/* ── EDITOR TAB ───────────────────────────────────────── */
+.editor-body{display:grid;grid-template-columns:320px 1fr;flex:1}
+.pane{border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column}
+.pane-header{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.pane-title{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3)}
+.pane-body{flex:1;overflow-y:auto;padding:12px 14px}
+.pane-footer{padding:12px 14px;border-top:1px solid var(--border)}
+
+.tree-node{user-select:none}
+.node-row{display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.node-row:hover{background:var(--surface2)}
+.node-row.selected{background:var(--accent-bg);border-color:rgba(37,99,235,.2)}
+.node-indent{display:inline-block;width:14px;flex-shrink:0}
+.node-toggle{width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text3);flex-shrink:0;border-radius:3px}
+.node-toggle:hover{background:var(--surface2);color:var(--text)}
+.node-icon{font-size:12px;flex-shrink:0}
+.node-label{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node-actions{display:none;gap:2px}
+.node-row:hover .node-actions,.node-row.selected .node-actions{display:flex}
+.icon-btn{width:20px;height:20px;border:none;background:none;cursor:pointer;color:var(--text3);font-size:11px;display:flex;align-items:center;justify-content:center;border-radius:3px;font-family:'DM Sans',sans-serif}
+.icon-btn:hover{background:var(--surface2);color:var(--red)}
+
+.task-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:12px 14px;margin-bottom:8px}
+.task-item-header{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.task-num-badge{background:var(--accent);color:#fff;font-size:11px;font-weight:600;border-radius:5px;padding:2px 7px;flex-shrink:0;margin-top:1px}
+.task-item-text{font-size:13px;line-height:1.5;flex:1;color:var(--text)}
+.task-item-answer{font-size:11px;color:var(--green);background:var(--green-bg);padding:3px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:4px}
+
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px 18px;margin-bottom:12px}
+.section-card h4{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text2)}
+.form-row{margin-bottom:10px}
+
+/* ── SHARE BANNER ─────────────────────────────────────── */
+.share-banner{background:var(--accent);color:#fff;padding:10px 24px;display:flex;align-items:center;gap:12px;font-size:13px}
+.share-url-box{flex:1;background:rgba(255,255,255,.15);border-radius:var(--r);padding:6px 12px;font-family:'DM Mono',monospace;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.share-banner .btn{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3);color:#fff}
+.share-banner .btn:hover{background:rgba(255,255,255,.3)}
+
+/* ── PARTICIPANT SCREEN ───────────────────────────────── */
+.participant-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:40px 20px;background:var(--bg)}
+.participant-card{background:var(--surface);border-radius:16px;border:1px solid var(--border);padding:32px;width:100%;max-width:580px;box-shadow:0 2px 16px rgba(0,0,0,.06)}
+.p-progress{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:8px}
+.progress-bar{width:100%;height:4px;background:var(--surface2);border-radius:2px;margin-bottom:28px;overflow:hidden}
+.progress-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s ease}
+.task-question{font-size:20px;font-weight:500;line-height:1.4;margin-bottom:6px;letter-spacing:-.02em}
+.task-subtext{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.5}
+.breadcrumb-trail{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;color:var(--text3);margin-bottom:14px;min-height:20px}
+.breadcrumb-trail span{color:var(--text2)}
+.crumb-sep{color:var(--border2)}
+.back-link{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--accent);cursor:pointer;margin-bottom:14px;padding:3px 0;border:none;background:none;font-family:'DM Sans',sans-serif}
+.back-link:hover{text-decoration:underline}
+.choices{display:flex;flex-direction:column;gap:6px;margin-bottom:22px}
+.choice{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 14px;border:1px solid var(--border2);border-radius:var(--r);
+  background:var(--surface);cursor:pointer;font-size:14px;
+  transition:all .12s;text-align:left;font-family:'DM Sans',sans-serif;color:var(--text)
+}
+.choice:hover{background:var(--accent-bg);border-color:rgba(37,99,235,.3)}
+.choice.has-ch::after{content:'›';color:var(--text3);font-size:18px;margin-left:6px}
+.choice-actions{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.p-intro{text-align:center;padding:24px 0}
+.p-intro h2{font-size:22px;font-weight:500;letter-spacing:-.03em;margin-bottom:10px}
+.p-intro p{color:var(--text2);font-size:14px;line-height:1.6;max-width:380px;margin:0 auto 24px}
+.finish{text-align:center;padding:32px 0}
+.finish-icon{font-size:48px;margin-bottom:16px}
+.finish h2{font-size:22px;font-weight:500;margin-bottom:8px}
+.finish p{color:var(--text2);font-size:14px;line-height:1.6}
+
+/* ── RESULTS SCREEN ───────────────────────────────────── */
+.results-body{flex:1;padding:28px 32px;overflow-y:auto;max-width:1100px;width:100%}
+.results-wrap{display:flex;justify-content:center;flex:1;overflow-y:auto;padding:0}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:18px 20px}
+.kpi-label{font-size:12px;color:var(--text3);margin-bottom:8px;font-weight:500;letter-spacing:.03em;text-transform:uppercase}
+.kpi-val{font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.kpi-sub{font-size:12px;color:var(--text3);margin-top:5px}
+.kpi-val.green{color:var(--green)}
+.kpi-val.amber{color:var(--amber)}
+.kpi-val.red{color:var(--red)}
+.kpi-val.blue{color:var(--accent)}
+
+.results-grid{display:grid;grid-template-columns:1fr;gap:18px}
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.rc-header{padding:16px 20px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:12px}
+.rc-num{background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:3px 9px;flex-shrink:0;margin-top:2px;font-family:'DM Mono',sans-serif}
+.rc-question{flex:1;font-size:14px;font-weight:500;line-height:1.4}
+.rc-body{padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.chart-area{display:flex;flex-direction:column;gap:8px}
+.chart-title{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.path-chart{display:flex;flex-direction:column;gap:5px}
+.path-row{display:flex;align-items:center;gap:8px}
+.path-name{font-size:12px;font-family:'DM Mono',monospace;color:var(--text2);width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.path-bar-bg{flex:1;height:20px;background:var(--surface2);border-radius:4px;overflow:hidden;position:relative}
+.path-bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:7px;font-size:11px;font-weight:600;color:#fff;min-width:24px;transition:width .5s ease}
+.path-pct{font-size:12px;font-weight:600;min-width:32px;text-align:right;color:var(--text2)}
+.path-tag-col{width:72px;flex-shrink:0}
+
+.donut-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.donut-canvas{width:160px!important;height:160px!important}
+.donut-legend{display:flex;flex-direction:column;gap:6px;width:100%}
+.legend-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-label{flex:1;color:var(--text2)}
+.legend-val{font-weight:600;color:var(--text)}
+
+.firstclick-wrap{display:flex;flex-direction:column;gap:6px}
+.fc-row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface2);border-radius:6px;font-size:13px}
+.fc-label{flex:1;font-family:'DM Mono',monospace;font-size:12px;color:var(--text2)}
+.fc-bar-bg{width:100px;height:8px;background:var(--border);border-radius:4px;overflow:hidden;flex-shrink:0}
+.fc-bar-fill{height:100%;border-radius:4px}
+.fc-pct{font-size:12px;font-weight:600;min-width:30px;text-align:right;color:var(--text)}
+
+.no-data{text-align:center;padding:60px 20px;color:var(--text3)}
+.no-data h3{font-size:18px;font-weight:400;margin-bottom:8px;color:var(--text2)}
+
+/* ── SEPARATORS & HELPERS ─────────────────────────────── */
+.divider{height:1px;background:var(--border);margin:16px 0}
+.row{display:flex;gap:8px;align-items:center}
+.col{display:flex;flex-direction:column;gap:8px}
+.spacer{flex:1}
+.mt8{margin-top:8px}
+.mt16{margin-top:16px}
+
+/* ── MODAL ────────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;transition:opacity .2s;pointer-events:none}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal{background:var(--surface);border-radius:14px;padding:28px;width:100%;max-width:440px;box-shadow:0 16px 48px rgba(0,0,0,.18)}
+.modal h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.modal p{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.5}
+.modal-url{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);padding:10px 14px;font-family:'DM Mono',monospace;font-size:11px;word-break:break-all;color:var(--text);margin-bottom:16px;line-height:1.5}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+
+/* ── RESPONSIVE ───────────────────────────────────────── */
+@media(max-width:700px){
+  .editor-body{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .rc-body{grid-template-columns:1fr}
+  .topbar .tabs{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: ADMIN (editor + results)
+═══════════════════════════════════════════════ -->
+<div id="screen-admin" class="screen active">
+  <div class="topbar">
+    <div class="logo">Tree<span>Test</span></div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="adminTab('editor')">Configurar</button>
+      <button class="tab-btn" onclick="adminTab('results')">Resultados</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-left:auto">
+      <button class="btn" onclick="openShareModal()">🔗 Compartir</button>
+      <button class="btn btn-primary" onclick="previewTest()">▶ Vista previa</button>
+    </div>
+  </div>
+
+  <!-- ── EDITOR ── -->
+  <div id="admin-editor" style="display:flex;flex:1">
+    <div class="editor-body" style="flex:1">
+      <!-- Tree pane -->
+      <div class="pane">
+        <div class="pane-header">
+          <span class="pane-title">Árbol de navegación</span>
+          <span id="tree-node-count" class="badge badge-blue">0 nodos</span>
+        </div>
+        <div class="pane-body" id="tree-editor"></div>
+        <div class="pane-footer">
+          <div class="col" style="gap:6px">
+            <input class="inp" id="new-node-input" placeholder="Nombre del nodo…" onkeydown="if(event.key==='Enter')addNode('child')"/>
+            <div class="row">
+              <button class="btn btn-sm" onclick="addNode('root')" style="flex:1">+ Raíz</button>
+              <button class="btn btn-sm btn-primary" onclick="addNode('child')" style="flex:1">+ Hijo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tasks pane -->
+      <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+        <!-- Config section -->
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);background:var(--surface)">
+          <div class="row" style="gap:16px;align-items:flex-start">
+            <div style="flex:1">
+              <label class="field-label">Nombre del test</label>
+              <input class="inp" id="test-name" value="Tree Test sin título" />
+            </div>
+            <div style="flex:1">
+              <label class="field-label">Instrucción para el participante</label>
+              <input class="inp" id="test-instructions" value="Imagina que estás buscando algo en este sitio. Sin usar el buscador, ¿dónde harías clic primero?" />
+            </div>
+          </div>
+        </div>
+        <!-- Tasks list -->
+        <div style="flex:1;overflow-y:auto;padding:16px 20px">
+          <div class="pane-header" style="padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid var(--border)">
+            <span class="pane-title">Tareas</span>
+            <span id="task-count" class="badge badge-blue">0 tareas</span>
+          </div>
+          <div id="tasks-list"></div>
+          <div class="section-card mt8">
+            <h4>Agregar tarea</h4>
+            <div class="form-row">
+              <label class="field-label">Descripción de la tarea</label>
+              <textarea class="inp" id="new-task-input" rows="2" placeholder="Ej: Quieres devolver un producto defectuoso. ¿Dónde irías?" style="resize:none"></textarea>
+            </div>
+            <div class="form-row">
+              <label class="field-label">Nodo correcto (respuesta esperada)</label>
+              <select class="inp" id="new-task-answer"></select>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="addTask()">+ Agregar tarea</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div id="admin-results" style="display:none;flex:1;overflow-y:auto">
+    <div class="results-wrap">
+      <div class="results-body" id="results-body">
+        <div class="no-data"><h3>Sin respuestas aún</h3><p>Comparte el test con tus participantes para ver los resultados aquí.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN: PARTICIPANT
+═══════════════════════════════════════════════ -->
+<div id="screen-participant" class="screen">
+  <div class="topbar">
+    <div class="logo">Tree<span>Test</span></div>
+    <div id="p-test-name" style="font-size:13px;color:var(--text2)"></div>
+  </div>
+  <div class="participant-wrap">
+    <div class="participant-card" id="participant-card"></div>
+  </div>
+</div>
+
+<!-- ── MODAL SHARE ── -->
+<div class="modal-overlay" id="share-modal">
+  <div class="modal">
+    <h3>Compartir test</h3>
+    <p>Copia el siguiente enlace y envíalo a tus participantes. El archivo HTML debe estar accesible desde la misma URL.</p>
+    <div class="modal-url" id="share-url-text"></div>
+    <div style="background:var(--amber-bg);border:1px solid #fcd34d;border-radius:var(--r);padding:10px 14px;font-size:12px;color:var(--amber);margin-bottom:16px;line-height:1.5">
+      💡 <strong>Para compartir:</strong> Sube este archivo a cualquier servidor web o servicio como GitHub Pages, Netlify o Vercel. Las respuestas de los participantes se guardan en sus propios navegadores. Usa el modo "Exportar respuestas" para consolidar los datos.
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeShareModal()">Cerrar</button>
+      <button class="btn btn-primary" onclick="copyShareLink()">📋 Copiar enlace</button>
+      <button class="btn btn-primary" onclick="exportConfig()">⬇ Exportar config</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let tree = [
+  {id:1,label:"Tienda",children:[
+    {id:2,label:"Ropa",children:[
+      {id:3,label:"Hombre",children:[]},
+      {id:4,label:"Mujer",children:[]},
+      {id:5,label:"Niños",children:[]}
+    ]},
+    {id:6,label:"Electrónica",children:[
+      {id:7,label:"Computadoras",children:[]},
+      {id:8,label:"Teléfonos",children:[]}
+    ]},
+    {id:9,label:"Hogar",children:[
+      {id:10,label:"Muebles",children:[]},
+      {id:11,label:"Decoración",children:[]}
+    ]}
+  ]},
+  {id:12,label:"Soporte",children:[
+    {id:13,label:"Preguntas frecuentes",children:[]},
+    {id:14,label:"Contacto",children:[]},
+    {id:15,label:"Devoluciones",children:[]}
+  ]},
+  {id:16,label:"Mi cuenta",children:[
+    {id:17,label:"Pedidos",children:[]},
+    {id:18,label:"Perfil",children:[]},
+    {id:19,label:"Métodos de pago",children:[]}
+  ]}
+];
+
+let tasks = [
+  {id:1,text:"Compraste un producto y llegó defectuoso. ¿Dónde iniciarías el proceso de devolución?",answer:15},
+  {id:2,text:"Necesitas una camisa para hombre. ¿Por dónde empezarías?",answer:3},
+  {id:3,text:"Quieres ver el historial de tus compras anteriores.",answer:17}
+];
+
+let nextId = 20;
+let selectedNodeId = null;
+let expanded = new Set([1,2,6,9,12,16]);
+let responses = JSON.parse(localStorage.getItem('tt_responses') || '[]');
+
+// Participant state
+let currentTaskIdx = 0;
+let currentPathStack = [];
+let taskStartTime = 0;
+let taskFirstClicks = [];
+let allTaskSelections = [];
+let sessionId = Math.random().toString(36).slice(2,10);
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function findNode(id, nodes){
+  for(let n of nodes){
+    if(n.id===id) return n;
+    let f=findNode(id,n.children);
+    if(f) return f;
+  }
+  return null;
+}
+function getAllNodes(nodes, list=[]){
+  for(let n of nodes){list.push(n);getAllNodes(n.children,list);}
+  return list;
+}
+function getPath(id){
+  let path=[];
+  function walk(nodes){
+    for(let n of nodes){
+      path.push(n);
+      if(n.id===id) return true;
+      if(walk(n.children)) return true;
+      path.pop();
+    }
+    return false;
+  }
+  walk(tree);
+  return path.map(n=>n.label).join(' › ');
+}
+function getDepth(id, nodes, d=0){
+  for(let n of nodes){
+    if(n.id===id) return d;
+    let r=getDepth(id,n.children,d+1);
+    if(r>=0) return r;
+  }
+  return -1;
+}
+function saveResponses(){
+  localStorage.setItem('tt_responses', JSON.stringify(responses));
+}
+
+// ══════════════════════════════════════════════
+// ADMIN TABS
+// ══════════════════════════════════════════════
+function adminTab(name){
+  document.getElementById('admin-editor').style.display = name==='editor'?'flex':'none';
+  document.getElementById('admin-results').style.display = name==='results'?'flex':'none';
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',['editor','results'][i]===name));
+  if(name==='results') renderResults();
+}
+
+// ══════════════════════════════════════════════
+// TREE EDITOR
+// ══════════════════════════════════════════════
+function renderTree(){
+  const container = document.getElementById('tree-editor');
+  container.innerHTML='';
+  renderNodes(tree, container, 0);
+  const all = getAllNodes(tree);
+  document.getElementById('tree-node-count').textContent = all.length+' nodos';
+  renderAnswerSelect();
+  renderTasks();
+}
+function renderNodes(nodes, container, depth){
+  for(let n of nodes){
+    const wrap = document.createElement('div');
+    wrap.className='tree-node';
+    const hasC = n.children.length>0;
+    const isExp = expanded.has(n.id);
+    const isSel = selectedNodeId===n.id;
+    const row = document.createElement('div');
+    row.className='node-row'+(isSel?' selected':'');
+    row.onclick=(e)=>{e.stopPropagation();selectedNodeId=n.id;renderTree();};
+    let indent='';
+    for(let i=0;i<depth;i++) indent+='<span class="node-indent"></span>';
+    const toggleHtml = hasC
+      ? `<span class="node-toggle" onclick="event.stopPropagation();toggleExpand(${n.id})">${isExp?'▾':'▸'}</span>`
+      : '<span class="node-toggle" style="opacity:0"></span>';
+    const icon = hasC ? '📁' : '📄';
+    row.innerHTML=`${indent}${toggleHtml}<span class="node-icon">${icon}</span><span class="node-label">${n.label}</span><span class="node-actions"><span class="icon-btn" onclick="event.stopPropagation();deleteNode(${n.id})" title="Eliminar">✕</span></span>`;
+    wrap.appendChild(row);
+    if(hasC && isExp){
+      const childWrap=document.createElement('div');
+      renderNodes(n.children, childWrap, depth+1);
+      wrap.appendChild(childWrap);
+    }
+    container.appendChild(wrap);
+  }
+}
+function toggleExpand(id){
+  if(expanded.has(id)) expanded.delete(id); else expanded.add(id);
+  renderTree();
+}
+function addNode(type){
+  const label = document.getElementById('new-node-input').value.trim();
+  if(!label) return;
+  const newNode = {id:nextId++,label,children:[]};
+  if(type==='root'){
+    tree.push(newNode);
+  } else {
+    if(!selectedNodeId){alert('Selecciona un nodo padre primero.');return;}
+    const parent = findNode(selectedNodeId,tree);
+    if(parent){parent.children.push(newNode);expanded.add(parent.id);}
+  }
+  document.getElementById('new-node-input').value='';
+  renderTree();
+}
+function deleteNode(id){
+  function remove(nodes){
+    for(let i=0;i<nodes.length;i++){
+      if(nodes[i].id===id){nodes.splice(i,1);return true;}
+      if(remove(nodes[i].children)) return true;
+    }
+    return false;
+  }
+  remove(tree);
+  if(selectedNodeId===id) selectedNodeId=null;
+  renderTree();
+}
+function renderAnswerSelect(){
+  const sel = document.getElementById('new-task-answer');
+  const all = getAllNodes(tree);
+  sel.innerHTML = all.map(n=>`<option value="${n.id}">${getPath(n.id)}</option>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// TASKS EDITOR
+// ══════════════════════════════════════════════
+function addTask(){
+  const text = document.getElementById('new-task-input').value.trim();
+  const answer = parseInt(document.getElementById('new-task-answer').value);
+  if(!text||!answer) return;
+  tasks.push({id:nextId++,text,answer});
+  document.getElementById('new-task-input').value='';
+  renderTasks();
+}
+function deleteTask(id){
+  tasks=tasks.filter(t=>t.id!==id);
+  renderTasks();
+}
+function renderTasks(){
+  document.getElementById('task-count').textContent=tasks.length+' tareas';
+  document.getElementById('tasks-list').innerHTML=tasks.map((t,i)=>`
+    <div class="task-item">
+      <div class="task-item-header">
+        <span class="task-num-badge">T${i+1}</span>
+        <span class="task-item-text">${t.text}</span>
+        <span class="icon-btn" onclick="deleteTask(${t.id})" style="cursor:pointer">✕</span>
+      </div>
+      <span class="task-item-answer">✓ ${getPath(t.answer)}</span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// SHARE & EXPORT
+// ══════════════════════════════════════════════
+function openShareModal(){
+  document.getElementById('share-url-text').textContent = window.location.href;
+  document.getElementById('share-modal').classList.add('open');
+}
+function closeShareModal(){
+  document.getElementById('share-modal').classList.remove('open');
+}
+function copyShareLink(){
+  navigator.clipboard.writeText(window.location.href).then(()=>{
+    const btn=event.target; btn.textContent='✓ Copiado!';
+    setTimeout(()=>btn.textContent='📋 Copiar enlace',2000);
+  });
+}
+function exportConfig(){
+  const data={tree,tasks,testName:document.getElementById('test-name').value,instructions:document.getElementById('test-instructions').value};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tree-test-config.json';a.click();
+}
+function exportResponses(){
+  const blob=new Blob([JSON.stringify(responses,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tree-test-respuestas.json';a.click();
+}
+
+// ══════════════════════════════════════════════
+// PARTICIPANT FLOW
+// ══════════════════════════════════════════════
+function previewTest(){
+  startParticipant();
+}
+function startParticipant(){
+  if(tasks.length===0){alert('Agrega al menos una tarea antes de iniciar.');return;}
+  currentTaskIdx=0;currentPathStack=[];
+  allTaskSelections=[];
+  sessionId=Math.random().toString(36).slice(2,10);
+  document.getElementById('p-test-name').textContent=document.getElementById('test-name').value;
+  document.getElementById('screen-admin').classList.remove('active');
+  document.getElementById('screen-participant').classList.add('active');
+  renderIntro();
+}
+function renderIntro(){
+  const inst=document.getElementById('test-instructions').value;
+  document.getElementById('participant-card').innerHTML=`
+    <div class="p-intro">
+      <div style="font-size:40px;margin-bottom:16px">🌲</div>
+      <h2>${document.getElementById('test-name').value}</h2>
+      <p>${inst}<br><br>No hay respuestas correctas o incorrectas. Elige la opción donde <em>naturalmente</em> buscarías.</p>
+      <button class="btn btn-primary" onclick="startTask()" style="font-size:15px;padding:11px 28px">Comenzar →</button>
+    </div>`;
+}
+function startTask(){
+  if(currentTaskIdx>=tasks.length){finishTest();return;}
+  currentPathStack=[];
+  taskStartTime=Date.now();
+  taskFirstClicks=[];
+  renderParticipantStep();
+}
+function renderParticipantStep(){
+  const task=tasks[currentTaskIdx];
+  const currentNodes=currentPathStack.length===0?tree:currentPathStack[currentPathStack.length-1].children;
+  const pct=Math.round((currentTaskIdx/tasks.length)*100);
+  const breadcrumbs=currentPathStack.map(n=>n.label);
+  const bcHtml=breadcrumbs.length?
+    breadcrumbs.map((b,i)=>`<span>${b}</span>${i<breadcrumbs.length-1?'<span class="crumb-sep">›</span>':''}`).join('')
+    :'<span style="color:var(--text3)">Nivel raíz</span>';
+  const backHtml=currentPathStack.length>0?
+    `<button class="back-link" onclick="goBack()">‹ Nivel anterior</button><br>`:'';
+  const choicesHtml=currentNodes.map(n=>`
+    <button class="choice${n.children.length?' has-ch':''}" onclick="selectNode(${n.id})">${n.label}</button>`).join('');
+  document.getElementById('participant-card').innerHTML=`
+    <div class="p-progress">
+      <span>Tarea ${currentTaskIdx+1} de ${tasks.length}</span>
+      <span style="color:var(--text3)">${pct}%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <p class="task-question">${task.text}</p>
+    <p class="task-subtext">Navega el árbol haciendo clic. Cuando llegues al lugar correcto, haz clic en <strong>"Seleccionar aquí"</strong>.</p>
+    ${backHtml}
+    <div class="breadcrumb-trail">${bcHtml}</div>
+    <div class="choices">${choicesHtml}</div>
+    <div class="choice-actions">
+      <button class="btn-ghost" onclick="skipTask()">Omitir esta tarea</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="confirmHere()" ${currentPathStack.length===0?'disabled':''}>Seleccionar aquí</button>
+      </div>
+    </div>`;
+}
+function selectNode(id){
+  const node=findNode(id,tree);
+  if(!node) return;
+  if(taskFirstClicks.length===0) taskFirstClicks.push(id);
+  if(node.children.length>0){
+    currentPathStack.push(node);
+    renderParticipantStep();
+  } else {
+    currentPathStack.push(node);
+    renderParticipantStep();
+  }
+}
+function goBack(){
+  currentPathStack.pop();
+  renderParticipantStep();
+}
+function confirmHere(){
+  const task=tasks[currentTaskIdx];
+  const finalNode=currentPathStack.length?currentPathStack[currentPathStack.length-1]:null;
+  const answeredId=finalNode?finalNode.id:null;
+  const elapsed=Math.round((Date.now()-taskStartTime)/1000);
+  const pathIds=currentPathStack.map(n=>n.id);
+  const correct=answeredId===task.answer;
+  const firstClick=taskFirstClicks.length?taskFirstClicks[0]:null;
+  allTaskSelections.push({taskId:task.id,answeredId,correct,elapsed,pathIds,pathLabels:currentPathStack.map(n=>n.label),firstClickId:firstClick,skipped:false});
+  currentTaskIdx++;
+  if(currentTaskIdx>=tasks.length) finishTest();
+  else{currentPathStack=[];taskStartTime=Date.now();taskFirstClicks=[];renderParticipantStep();}
+}
+function skipTask(){
+  const task=tasks[currentTaskIdx];
+  allTaskSelections.push({taskId:task.id,answeredId:null,correct:false,elapsed:Math.round((Date.now()-taskStartTime)/1000),pathIds:[],pathLabels:[],firstClickId:null,skipped:true});
+  currentTaskIdx++;
+  if(currentTaskIdx>=tasks.length) finishTest();
+  else{currentPathStack=[];taskStartTime=Date.now();taskFirstClicks=[];renderParticipantStep();}
+}
+function finishTest(){
+  const session={sessionId,timestamp:Date.now(),tasks:allTaskSelections};
+  responses.push(session);
+  saveResponses();
+  document.getElementById('participant-card').innerHTML=`
+    <div class="finish">
+      <div class="finish-icon">🎉</div>
+      <h2>¡Gracias por participar!</h2>
+      <p>Tus respuestas han sido guardadas.<br>Puedes cerrar esta ventana.</p>
+      <button class="btn btn-primary" style="margin-top:24px" onclick="goAdmin()">Volver al panel →</button>
+    </div>`;
+}
+function goAdmin(){
+  document.getElementById('screen-participant').classList.remove('active');
+  document.getElementById('screen-admin').classList.add('active');
+  adminTab('results');
+}
+
+// ══════════════════════════════════════════════
+// RESULTS ENGINE
+// ══════════════════════════════════════════════
+let donutCharts={};
+
+function renderResults(){
+  const rb=document.getElementById('results-body');
+  if(!responses.length){
+    rb.innerHTML=`<div class="no-data"><div style="font-size:40px;margin-bottom:12px">📊</div><h3>Sin respuestas aún</h3><p>Comparte el test con tus participantes.<br>Sus respuestas aparecerán aquí automáticamente.</p><button class="btn btn-sm" style="margin-top:16px" onclick="generateDemoData()">Generar datos de demo</button></div>`;
+    return;
+  }
+
+  // Flatten all task responses
+  const totalParts=responses.length;
+  let allCorrect=0,totalAnswered=0;
+  const taskStats={};
+  tasks.forEach(t=>taskStats[t.id]={correct:0,total:0,skipped:0,paths:{},firstClicks:{},times:[]});
+
+  responses.forEach(session=>{
+    session.tasks.forEach(tr=>{
+      const ts=taskStats[tr.taskId];
+      if(!ts) return;
+      ts.total++;
+      if(tr.skipped){ts.skipped++;return;}
+      if(tr.correct){ts.correct++;allCorrect++;}
+      totalAnswered++;
+      ts.times.push(tr.elapsed);
+      // Path
+      const pathKey=tr.pathLabels.join(' › ')||'(ninguna)';
+      ts.paths[pathKey]=(ts.paths[pathKey]||0)+1;
+      // First click
+      if(tr.firstClickId){
+        const fcLabel=findNode(tr.firstClickId,tree)?.label||'?';
+        ts.firstClicks[fcLabel]=(ts.firstClicks[fcLabel]||0)+1;
+      }
+    });
+  });
+
+  const overallSuccess=totalAnswered?Math.round((allCorrect/totalAnswered)*100):0;
+  const avgTime=totalAnswered?Math.round(responses.flatMap(s=>s.tasks.filter(t=>!t.skipped).map(t=>t.elapsed)).reduce((a,b)=>a+b,0)/totalAnswered):0;
+
+  let html=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 style="font-size:20px;font-weight:600;letter-spacing:-.02em">${document.getElementById('test-name').value}</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" onclick="clearResponses()">🗑 Limpiar datos</button>
+        <button class="btn btn-sm btn-primary" onclick="exportResponses()">⬇ Exportar JSON</button>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Participantes</div><div class="kpi-val blue">${totalParts}</div><div class="kpi-sub">${totalAnswered} respuestas válidas</div></div>
+      <div class="kpi"><div class="kpi-label">Tasa de éxito</div><div class="kpi-val ${overallSuccess>=70?'green':overallSuccess>=40?'amber':'red'}">${overallSuccess}%</div><div class="kpi-sub">${allCorrect} correctas</div></div>
+      <div class="kpi"><div class="kpi-label">Tiempo promedio</div><div class="kpi-val">${avgTime}s</div><div class="kpi-sub">por tarea</div></div>
+      <div class="kpi"><div class="kpi-label">Tareas</div><div class="kpi-val">${tasks.length}</div><div class="kpi-sub">${responses.flatMap(s=>s.tasks.filter(t=>t.skipped)).length} omitidas</div></div>
+    </div>
+    <div class="results-grid">`;
+
+  tasks.forEach((task,idx)=>{
+    const ts=taskStats[task.id]||{correct:0,total:0,skipped:0,paths:{},firstClicks:{},times:[]};
+    const answered=ts.total-ts.skipped;
+    const successRate=answered?Math.round((ts.correct/answered)*100):0;
+    const avgT=ts.times.length?Math.round(ts.times.reduce((a,b)=>a+b,0)/ts.times.length):0;
+    const scoreClass=successRate>=70?'badge-green':successRate>=40?'badge-amber':'badge-red';
+
+    // Paths sorted
+    const pathEntries=Object.entries(ts.paths).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    const correctPath=getPath(task.answer);
+    const pathHtml=pathEntries.map(([p,count])=>{
+      const pct=answered?Math.round((count/answered)*100):0;
+      const isCorrect=p===correctPath;
+      const fillColor=isCorrect?'#16a34a':'#2563eb';
+      const tag=isCorrect?'<span class="badge badge-green" style="font-size:10px;padding:1px 7px">✓</span>':'';
+      return `<div class="path-row">
+        <span class="path-name" title="${p}">${p}</span>
+        <div class="path-bar-bg"><div class="path-bar-fill" style="width:${pct}%;background:${fillColor}">${pct>12?pct+'%':''}</div></div>
+        <span class="path-pct">${pct}%</span>
+        ${tag}
+      </div>`;
+    }).join('');
+
+    // First clicks sorted
+    const fcEntries=Object.entries(ts.firstClicks).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const fcHtml=fcEntries.map(([label,count])=>{
+      const pct=answered?Math.round((count/answered)*100):0;
+      return `<div class="fc-row">
+        <span class="fc-label">${label}</span>
+        <div class="fc-bar-bg"><div class="fc-bar-fill" style="width:${pct}%;background:var(--accent)"></div></div>
+        <span class="fc-pct">${pct}%</span>
+      </div>`;
+    }).join('');
+
+    const donutId=`donut-${task.id}`;
+    const skippedCount=ts.skipped;
+    const incorrectCount=answered-ts.correct;
+
+    html+=`
+      <div class="result-card">
+        <div class="rc-header">
+          <span class="rc-num">T${idx+1}</span>
+          <div style="flex:1">
+            <div class="rc-question">${task.text}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+              <span class="badge ${scoreClass}">Éxito: ${successRate}%</span>
+              <span class="badge badge-gray">${ts.correct}/${answered} correctas</span>
+              <span class="badge badge-gray">⏱ ${avgT}s prom.</span>
+              ${skippedCount?`<span class="badge badge-amber">${skippedCount} omitidas</span>`:''}
+            </div>
+          </div>
+        </div>
+        <div class="rc-body">
+          <div class="chart-area">
+            <div class="chart-title">Caminos tomados</div>
+            <div class="path-chart">${pathHtml||'<p style="font-size:12px;color:var(--text3)">Sin datos aún</p>'}</div>
+            <div style="margin-top:14px">
+              <div class="chart-title">Primer clic</div>
+              <div class="firstclick-wrap">${fcHtml||'<p style="font-size:12px;color:var(--text3)">Sin datos</p>'}</div>
+            </div>
+          </div>
+          <div class="donut-wrap" style="align-items:flex-start">
+            <div class="chart-title">Distribución de respuestas</div>
+            <div style="display:flex;align-items:center;gap:20px">
+              <canvas id="${donutId}" class="donut-canvas"></canvas>
+              <div class="donut-legend">
+                <div class="legend-row"><div class="legend-dot" style="background:#16a34a"></div><span class="legend-label">Correcto</span><span class="legend-val">${ts.correct}</span></div>
+                <div class="legend-row"><div class="legend-dot" style="background:#2563eb"></div><span class="legend-label">Incorrecto</span><span class="legend-val">${incorrectCount}</span></div>
+                <div class="legend-row"><div class="legend-dot" style="background:#d97706"></div><span class="legend-label">Omitido</span><span class="legend-val">${skippedCount}</span></div>
+              </div>
+            </div>
+            <div style="margin-top:16px;width:100%">
+              <div class="chart-title">Respuesta esperada</div>
+              <div style="background:var(--green-bg);border:1px solid #bbf7d0;border-radius:var(--r);padding:8px 12px;font-size:12px;font-family:'DM Mono',monospace;color:var(--green)">${correctPath}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  html+=`</div>`;
+  rb.innerHTML=html;
+
+  // Render donuts after DOM update
+  requestAnimationFrame(()=>{
+    tasks.forEach(task=>{
+      const ts=taskStats[task.id];
+      const answered=ts.total-ts.skipped;
+      const incorrectCount=answered-ts.correct;
+      const donutId=`donut-${task.id}`;
+      const ctx=document.getElementById(donutId);
+      if(!ctx) return;
+      if(donutCharts[donutId]) donutCharts[donutId].destroy();
+      donutCharts[donutId]=new Chart(ctx,{
+        type:'doughnut',
+        data:{
+          labels:['Correcto','Incorrecto','Omitido'],
+          datasets:[{data:[ts.correct,incorrectCount,ts.skipped],backgroundColor:['#16a34a','#2563eb','#d97706'],borderWidth:0,hoverOffset:4}]
+        },
+        options:{
+          responsive:false,
+          cutout:'68%',
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw}`}}}
+        }
+      });
+    });
+  });
+}
+
+function clearResponses(){
+  if(!confirm('¿Eliminar todas las respuestas? Esta acción no se puede deshacer.')) return;
+  responses=[];
+  saveResponses();
+  renderResults();
+}
+
+function generateDemoData(){
+  const demoSessions=[];
+  const names=['Ana','Carlos','Sofía','Miguel','Laura','Andrés','Valeria','Diego','Camila','Rodrigo','Elena','Tomás'];
+  names.forEach((name,si)=>{
+    const sessionTasks=tasks.map(task=>{
+      const rand=Math.random();
+      const correct=rand<0.62;
+      const skipped=rand>0.9;
+      const all=getAllNodes(tree);
+      const leaves=all.filter(n=>n.children.length===0);
+      const chosenId=correct?task.answer:leaves[Math.floor(Math.random()*leaves.length)].id;
+      const chosenNode=findNode(chosenId,tree);
+      let pathIds=[],pathLabels=[];
+      function buildPath(id,nodes,p,pl){
+        for(let n of nodes){
+          p.push(n.id);pl.push(n.label);
+          if(n.id===id) return true;
+          if(buildPath(id,n.children,p,pl)) return true;
+          p.pop();pl.pop();
+        }
+        return false;
+      }
+      buildPath(chosenId,tree,pathIds,pathLabels);
+      const firstClickId=tree[Math.floor(Math.random()*tree.length)]?.id;
+      return{taskId:task.id,answeredId:skipped?null:chosenId,correct:skipped?false:correct,elapsed:Math.floor(15+Math.random()*55),pathIds:skipped?[]:pathIds,pathLabels:skipped?[]:pathLabels,firstClickId:skipped?null:firstClickId,skipped};
+    });
+    demoSessions.push({sessionId:'demo'+si,timestamp:Date.now()-si*3600000,tasks:sessionTasks});
+  });
+  responses=[...demoSessions,...responses];
+  saveResponses();
+  renderResults();
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+renderTree();
+</script>
+</body>
+</html>
